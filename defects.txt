@@ -1,0 +1,45 @@
+# Defects
+
+1) Missing module `project_manager`
+   - Repro: Follow README onboarding; run `flask --app project_manager run --debug`.
+   - Error:
+     ```
+     Error: Could not import 'project_manager'.
+     ```
+   - Fix: Add `project_manager.py` (or update README to `flask --app app run`).
+
+2) Missing dependency `flask_sqlalchemy`
+   - Repro: With provided `requirements.txt`, run `flask --app app run --debug` (after exporting DB URL).
+   - Trace (excerpt):
+     ```
+     ModuleNotFoundError: No module named 'flask_sqlalchemy'
+     ```
+   - Fix: Add `Flask-SQLAlchemy` to `requirements.txt`.
+
+3) Database env var mismatch
+   - Repro: README sets `DATABASE_URL`; app expected `DB_URL`, raising at startup.
+   - Trace (excerpt):
+     ```
+     RuntimeError: Missing DB_URL environment variable
+     ```
+   - Fix: Accept `DATABASE_URL` (fallback to `DB_URL`) or update README.
+
+4) API payload/response mismatch (`owner_email` vs `owner`)
+   - Repro: README tutorial posts `{"name": "Sample", "owner_email": "..."}`; app expected `owner`.
+   - Result: `KeyError`/400 and response field named `owner`.
+   - Fix: Use `owner_email` consistently (accept legacy `owner`).
+
+5) Tasks endpoint path mismatch
+   - Repro: README uses `/api/projects/1/tasks`; app exposed `/projects/<id>/tasks` only.
+   - Fix: Add alias route `/api/projects/<id>/tasks`.
+
+6) Activation command mismatch (PowerShell)
+   - Repro: On PowerShell, `.\.venv\Scripts\activate` errors:
+     ```
+     '.\\.venv\\Scripts\\activate' is not recognized as a cmdlet...
+     ```
+   - Fix: Use `.\\.venv\\Scripts\\Activate.ps1` (PowerShell) or `Scripts\\activate.bat` (cmd).
+
+7) Tutorial dependency `requests` missing
+   - Repro: Running tutorial snippets without installing `requests` fails.
+   - Fix: Add `requests` to `requirements.txt`.
