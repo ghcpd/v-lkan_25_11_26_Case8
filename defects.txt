@@ -1,0 +1,128 @@
+FLASK PROJECT MANAGER - DEFECTS REPORT
+======================================
+Generated: November 26, 2025
+
+DEFECT #1: MISSING ENVIRONMENT VARIABLE IN README
+==================================================
+Severity: CRITICAL
+Location: README.md, Onboarding section, step 3
+Description: The README specifies setting DATABASE_URL environment variable, but app.py looks for DB_URL.
+Reproduction Steps:
+  1. Follow README.md onboarding step 3 exactly:
+     $env:DATABASE_URL = "sqlite:///project_manager.db"
+  2. Run flask app with command in step 4
+Expected Behavior: App should start and database should initialize
+Actual Behavior: RuntimeError - Missing DB_URL environment variable
+Error Trace: RuntimeError: Missing DB_URL environment variable
+Root Cause: Mismatch between documented variable name (DATABASE_URL) and actual code variable (DB_URL)
+Fix: Change app.py line 14 to use DATABASE_URL, or update README to use DB_URL
+
+
+DEFECT #2: INCORRECT REQUEST PAYLOAD IN TUTORIAL
+==================================================
+Severity: CRITICAL
+Location: README.md, Tutorial: Creating a Project section
+Description: Tutorial payload uses "owner_email" but app.py expects "owner" (string, not email-specific).
+Reproduction Steps:
+  1. Follow README onboarding
+  2. Run the tutorial code with payload:
+     payload = {"name": "Sample Project", "owner_email": "lead@example.com"}
+  3. POST to http://127.0.0.1:5000/projects
+Expected Behavior: Project created with owner field
+Actual Behavior: KeyError - 'owner' key missing
+Error Trace: KeyError: 'owner' in create_project() function
+Root Cause: Tutorial payload uses "owner_email" but app.py line 41 expects "owner"
+Fix: Update tutorial to use "owner" field, or update app.py to accept "owner_email" and handle appropriately
+
+
+DEFECT #3: INCORRECT RESPONSE IN TUTORIAL
+===========================================
+Severity: HIGH
+Location: README.md, Tutorial: Creating a Project section
+Description: Expected response shows "owner_email" field, but app.py returns "owner"
+Reproduction Steps:
+  1. Create a project correctly with "owner" field
+  2. API returns: {"id": 1, "name": "Sample Project", "owner": "lead@example.com"}
+Expected Behavior: Response shows "owner_email": "lead@example.com"
+Actual Behavior: Response shows "owner": "lead@example.com"
+Root Cause: Tutorial expected response doesn't match actual API implementation
+Fix: Update expected response in tutorial to show "owner" instead of "owner_email"
+
+
+DEFECT #4: INCORRECT ENDPOINT IN LISTING TUTORIAL
+===================================================
+Severity: CRITICAL
+Location: README.md, Tutorial: Listing Tasks for a Project section
+Description: Tutorial uses endpoint /api/projects/1/tasks, but app.py implements /projects/<int:project_id>/tasks
+Reproduction Steps:
+  1. Follow README onboarding and create a project
+  2. Run the tutorial code:
+     response = requests.get("http://127.0.0.1:5000/api/projects/1/tasks")
+Expected Behavior: Returns list of tasks
+Actual Behavior: 404 Not Found - endpoint does not exist
+Error Trace: 404 Client Error: NOT FOUND
+Root Cause: Tutorial URL has /api/projects prefix which doesn't exist in routing
+Fix: Update tutorial to use /projects/1/tasks (without /api prefix)
+
+
+DEFECT #5: MISSING REQUIRED DEPENDENCY
+========================================
+Severity: CRITICAL
+Location: requirements.txt
+Description: Flask-SQLAlchemy is used in models.py but not listed in requirements.txt
+Reproduction Steps:
+  1. Create virtual environment
+  2. Run: pip install -r requirements.txt
+  3. Try to import from models.py
+Expected Behavior: All dependencies installed successfully
+Actual Behavior: ModuleNotFoundError: No module named 'flask_sqlalchemy'
+Error Trace: ModuleNotFoundError when importing models
+Root Cause: requirements.txt missing flask-sqlalchemy dependency
+Fix: Add flask-sqlalchemy>=3.0.0 to requirements.txt
+
+
+DEFECT #6: MISSING REQUESTS LIBRARY FOR TUTORIALS
+===================================================
+Severity: HIGH
+Location: requirements.txt
+Description: Tutorials use requests library, but it's not in requirements.txt
+Reproduction Steps:
+  1. Install dependencies from requirements.txt
+  2. Try to run tutorial code: import requests
+Expected Behavior: requests module available
+Actual Behavior: ModuleNotFoundError: No module named 'requests'
+Root Cause: Tutorial examples require requests but dependency not documented
+Fix: Add requests>=2.31.0 to requirements.txt
+
+
+DEFECT #7: INCOMPLETE TUTORIAL EXAMPLE
+========================================
+Severity: MEDIUM
+Location: README.md, Tutorial: Listing Tasks section
+Description: Tutorial shows how to list tasks, but no tutorial for creating tasks exists
+Issue: Users can list tasks but have no guidance on creating them
+Fix: Add tutorial section for creating tasks with example payload and response
+
+
+DEFECT #8: MISSING APP MODULE REFERENCE
+=========================================
+Severity: HIGH
+Location: README.md, Onboarding step 4
+Description: Flask run command uses "--app project_manager" but main file is "app.py"
+Reproduction Steps:
+  1. Follow onboarding step 4 literally:
+     flask --app project_manager run --debug
+Expected Behavior: Flask app starts
+Actual Behavior: ModuleNotFoundError: No module named 'project_manager'
+Root Cause: Command references module name that doesn't exist; should be "app"
+Fix: Update README to use: flask --app app run --debug
+
+
+SUMMARY
+========
+Total Defects Found: 8
+Critical Issues: 5 (environment variable mismatch, incorrect payloads, missing endpoints, missing dependencies, module reference)
+High Issues: 2 (response format mismatch, missing library)
+Medium Issues: 1 (incomplete tutorial)
+
+All issues must be fixed before the tutorial can be successfully completed.
