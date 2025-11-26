@@ -8,9 +8,10 @@ app = Flask(__name__)
 
 
 def init_database(flask_app: Flask) -> None:
-    database_url = os.environ.get("DB_URL")
+    # Accept either DB_URL (preferred) or DATABASE_URL for compatibility with different environments
+    database_url = os.environ.get("DB_URL") or os.environ.get("DATABASE_URL")
     if not database_url:
-        raise RuntimeError("Missing DB_URL environment variable")
+        raise RuntimeError("Missing DB_URL or DATABASE_URL environment variable")
 
     flask_app.config["SQLALCHEMY_DATABASE_URI"] = database_url
     flask_app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
@@ -21,6 +22,22 @@ def init_database(flask_app: Flask) -> None:
 
 
 init_database(app)
+
+# --- Compatibility routes to support /api/ prefix used by docs ---
+
+@app.route("/api/projects", methods=["GET"])  # alias for /projects
+def list_projects_api():
+    return list_projects()
+
+
+@app.route("/api/projects", methods=["POST"])  # alias for /projects
+def create_project_api():
+    return create_project()
+
+
+@app.route("/api/projects/<int:project_id>/tasks", methods=["GET"])  # alias for /projects/<id>/tasks
+def list_tasks_api(project_id: int):
+    return list_tasks(project_id)
 
 
 @app.route("/health", methods=["GET"])

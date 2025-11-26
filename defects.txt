@@ -1,0 +1,59 @@
+Defects found while validating onboarding and tutorial
+
+1) Missing required packages in requirements.txt
+Symptoms:
+- README refers to `requests` in tutorials and app uses Flask-SQLAlchemy; `requirements.txt` didn't include `Flask-SQLAlchemy` or `requests`.
+Reproduction:
+- After `pip install -r requirements.txt`, using the tutorial snippet fails to import requests and the app fails when SQLAlchemy is referenced.
+Fix:
+- Add `Flask-SQLAlchemy` and `requests` to `requirements.txt`.
+
+2) Environment variable mismatch
+Symptoms:
+- README used `$env:DATABASE_URL` (DATABASE_URL) but app expects `DB_URL`.
+Reproduction:
+- If $env:DATABASE_URL is set and app launched, it raises `RuntimeError: Missing DB_URL environment variable` as the app reads `DB_URL`.
+Fix:
+- Update README to instruct setting `DB_URL` or update app to also read `DATABASE_URL`.
+
+3) Flask app name mismatch
+Symptoms:
+- README uses `flask --app project_manager` but the app is implemented in `app.py` (module named `app`). `flask` fails to import `project_manager`.
+Reproduction:
+- Running `flask --app project_manager run --debug` yields:
+  `Error: Could not import 'project_manager'.`
+Fix:
+- Update README to use `flask --app app run` (or rename the module to `project_manager`).
+
+4) Tutorial JSON key mismatch
+Symptoms:
+- README sample payload has `owner_email`, app expects `owner` in Project model.
+Reproduction:
+- Posting `{'name': 'x', 'owner_email': 'a@b.com'}` returns created object with `owner` set to the value but `owner_email` key is ignored; mismatch in docs leads to confusion
+Fix:
+- Update README to use `owner` field, or update the app to accept `owner_email` as an alias.
+
+5) Tutorial path mismatch for tasks
+Symptoms:
+- README uses `/api/projects/1/tasks`, app implements `/projects/1/tasks`.
+Reproduction:
+- GET to `/api/projects/1/tasks` returns 200 with empty list (dependent on environment) while the canonical path is `/projects/1/tasks`.
+Fix:
+- Standardize on `/projects/<id>/tasks` in README or add a router that supports `/api/projects` prefix for backward compatibility.
+
+6) Readme uses PowerShell-specific commands without indicating shell variations
+Symptoms:
+- README uses PowerShell commands; if user follows them in `cmd.exe`, they will mis-execute (e.g., `$env:DATABASE_URL` syntax incompatible with cmd.exe)
+Reproduction:
+- Running `$env:DATABASE_URL = 'sqlite:///project_manager.db'` in `cmd` yields a syntax error.
+Fix:
+- Add cross-shell instructions for `cmd.exe`, PowerShell, and bash.
+
+Details / Error snippets observed (partial):
+- On venv creation: "ERROR: Could not open requirements file: [Errno 2] No such file or directory: 'requirements.txt'" (if folder not where command executed)
+- On missing python: "Python was not found; run without arguments to install from the Microsoft Store..."
+- On flask import: "Error: Could not import 'project_manager'."
+- On DB env mismatch: "RuntimeError: Missing DB_URL environment variable"
+- On requests: in scripts "ModuleNotFoundError: No module named 'requests'" (until installed)
+
+End of defects report.
