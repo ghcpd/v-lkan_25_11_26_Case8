@@ -45,6 +45,16 @@ def list_projects():
 @app.route("/projects", methods=["POST"])
 def create_project():
     payload = request.get_json(force=True)
+    
+    if not payload:
+        return jsonify({"error": "No data provided"}), 400
+    
+    if "name" not in payload:
+        return jsonify({"error": "Missing required field: name"}), 400
+    
+    if "owner" not in payload:
+        return jsonify({"error": "Missing required field: owner"}), 400
+    
     name = payload["name"]
     owner = payload["owner"]
 
@@ -59,3 +69,28 @@ def create_project():
 def list_tasks(project_id: int):
     tasks = db.session.query(Task).filter_by(project_id=project_id).all()
     return jsonify([{"id": task.id, "title": task.title, "status": task.status} for task in tasks])
+
+
+@app.route("/projects/<int:project_id>/tasks", methods=["POST"])
+def create_task(project_id: int):
+    payload = request.get_json(force=True)
+    
+    if not payload:
+        return jsonify({"error": "No data provided"}), 400
+    
+    if "title" not in payload:
+        return jsonify({"error": "Missing required field: title"}), 400
+    
+    # Verify project exists
+    project = Project.query.get(project_id)
+    if not project:
+        return jsonify({"error": "Project not found"}), 404
+    
+    title = payload["title"]
+    status = payload.get("status", "todo")
+    
+    task = Task(title=title, status=status, project_id=project_id)
+    db.session.add(task)
+    db.session.commit()
+    
+    return jsonify({"id": task.id, "title": task.title, "status": task.status}), 201

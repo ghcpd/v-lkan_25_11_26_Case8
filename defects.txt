@@ -1,0 +1,348 @@
+# Flask Project Manager - Defects Report
+
+## Summary
+This document lists all defects discovered during validation of the Flask Project Manager tutorial and onboarding process.
+
+---
+
+## DEFECT #1: Missing Dependencies in requirements.txt
+**Severity**: CRITICAL  
+**Category**: Dependencies
+
+### Description
+The `requirements.txt` file is missing critical dependencies required by the application.
+
+### Reproduction Steps
+1. Create virtual environment: `python -m venv .venv`
+2. Activate virtual environment: `.\.venv\Scripts\activate` (PowerShell)
+3. Install dependencies: `pip install -r requirements.txt`
+4. Set environment variable: `$env:DB_URL = "sqlite:///project_manager.db"`
+5. Try to run the application: `python -m flask --app app run --debug`
+
+### Error Trace
+```
+Traceback (most recent call last):
+  File "D:\Downloads\2\Claude-Sonnet-4.5\v-lkan_25_11_26_Case8\app.py", line 3, in <module>
+    from models import db, Project, Task
+  File "D:\Downloads\2\Claude-Sonnet-4.5\v-lkan_25_11_26_Case8\models.py", line 1, in <module>
+    from flask_sqlalchemy import SQLAlchemy
+ModuleNotFoundError: No module named 'flask_sqlalchemy'
+```
+
+### Root Cause
+- `flask-sqlalchemy` is imported in `models.py` but not listed in `requirements.txt`
+- `requests` is used in tutorial examples but not listed in `requirements.txt`
+
+### Fix Required
+Add the following to `requirements.txt`:
+```
+flask-sqlalchemy==3.1.1
+requests==2.32.5
+```
+
+---
+
+## DEFECT #2: Environment Variable Name Mismatch
+**Severity**: CRITICAL  
+**Category**: Configuration
+
+### Description
+The README.md instructs users to set `DATABASE_URL` environment variable, but the code (`app.py`) looks for `DB_URL`.
+
+### Reproduction Steps
+1. Follow README onboarding step 3: `$env:DATABASE_URL = "sqlite:///project_manager.db"`
+2. Try to run the application: `python -m flask --app app run --debug`
+
+### Error Trace
+```
+RuntimeError: Missing DB_URL environment variable
+```
+
+### Root Cause
+In `app.py` line 14:
+```python
+database_url = os.environ.get("DB_URL")
+```
+
+But README.md step 3 says:
+```powershell
+$env:DATABASE_URL = "sqlite:///project_manager.db"
+```
+
+### Fix Required
+Either:
+- **Option 1**: Update README.md to use `DB_URL` instead of `DATABASE_URL`
+- **Option 2**: Update `app.py` line 14 to use `DATABASE_URL` instead of `DB_URL`
+
+Recommended: Update README.md to match the code.
+
+---
+
+## DEFECT #3: Incorrect Flask App Name in Launch Command
+**Severity**: CRITICAL  
+**Category**: Documentation
+
+### Description
+The README.md instructs users to run `flask --app project_manager run --debug`, but the application module is named `app`, not `project_manager`.
+
+### Reproduction Steps
+1. Follow README onboarding step 4: `flask --app project_manager run --debug`
+
+### Error Trace
+```
+Usage: flask run [OPTIONS]
+Try 'flask run --help' for help.
+
+Error: Could not import 'project_manager'.
+```
+
+### Root Cause
+The Flask application is defined in `app.py`, not `project_manager.py`. The correct module name should be `app`.
+
+### Fix Required
+Update README.md step 4 to:
+```powershell
+python -m flask --app app run --debug
+```
+
+Note: Using `python -m flask` instead of just `flask` is more reliable across environments.
+
+---
+
+## DEFECT #4: Field Name Mismatch in Tutorial Example
+**Severity**: CRITICAL  
+**Category**: Documentation/Code Mismatch
+
+### Description
+The tutorial example in README.md uses `owner_email` as the field name, but the code expects `owner`.
+
+### Reproduction Steps
+1. Start the application
+2. Run the tutorial example code exactly as shown in README:
+```python
+import requests
+
+payload = {
+    "name": "Sample Project",
+    "owner_email": "lead@example.com"
+}
+response = requests.post("http://127.0.0.1:5000/projects", json=payload)
+print(response.json())
+```
+
+### Error Trace
+```
+KeyError: 'owner'
+```
+
+In `app.py` line 49:
+```python
+owner = payload["owner"]
+```
+
+But the tutorial example uses `owner_email`.
+
+### Root Cause
+Field name inconsistency between documentation and implementation.
+
+### Fix Required
+Either:
+- **Option 1**: Update tutorial example to use `"owner"` instead of `"owner_email"`
+- **Option 2**: Update `app.py` and `models.py` to use `owner_email` instead of `owner`
+
+The expected response in README also shows `owner_email`:
+```json
+{"id": 1, "name": "Sample Project", "owner_email": "lead@example.com"}
+```
+
+But the actual response would be:
+```json
+{"id": 1, "name": "Sample Project", "owner": "lead@example.com"}
+```
+
+---
+
+## DEFECT #5: Incorrect API Path in Tutorial
+**Severity**: HIGH  
+**Category**: Documentation
+
+### Description
+The "Listing Tasks for a Project" tutorial example uses path `/api/projects/1/tasks`, but the actual endpoint is `/projects/1/tasks` (without `/api`).
+
+### Reproduction Steps
+1. Start the application
+2. Run the tutorial example code:
+```python
+import requests
+response = requests.get("http://127.0.0.1:5000/api/projects/1/tasks")
+print(response.json())
+```
+
+### Error Trace
+```
+404 Not Found
+```
+
+### Root Cause
+The route defined in `app.py` line 55 is:
+```python
+@app.route("/projects/<int:project_id>/tasks", methods=["GET"])
+```
+
+But the tutorial shows: `http://127.0.0.1:5000/api/projects/1/tasks`
+
+### Fix Required
+Update the tutorial example to use the correct path:
+```python
+response = requests.get("http://127.0.0.1:5000/projects/1/tasks")
+```
+
+---
+
+## DEFECT #6: Missing Error Handling for Required Fields
+**Severity**: MEDIUM  
+**Category**: Code Quality
+
+### Description
+The `/projects` POST endpoint does not validate required fields and crashes with KeyError when fields are missing.
+
+### Reproduction Steps
+1. Start the application
+2. Send a POST request with missing `owner` field:
+```python
+import requests
+payload = {"name": "Test Project"}
+response = requests.post("http://127.0.0.1:5000/projects", json=payload)
+```
+
+### Error Trace
+```
+KeyError: 'owner'
+```
+
+### Root Cause
+No validation in `app.py` lines 47-49:
+```python
+payload = request.get_json(force=True)
+name = payload["name"]
+owner = payload["owner"]
+```
+
+### Fix Required
+Add proper error handling and validation:
+```python
+@app.route("/projects", methods=["POST"])
+def create_project():
+    payload = request.get_json(force=True)
+    
+    if not payload:
+        return jsonify({"error": "No data provided"}), 400
+    
+    if "name" not in payload:
+        return jsonify({"error": "Missing required field: name"}), 400
+    
+    if "owner" not in payload:
+        return jsonify({"error": "Missing required field: owner"}), 400
+    
+    name = payload["name"]
+    owner = payload["owner"]
+    
+    project = Project(name=name, owner=owner)
+    db.session.add(project)
+    db.session.commit()
+    
+    return jsonify({"id": project.id, "name": project.name, "owner": project.owner}), 201
+```
+
+---
+
+## DEFECT #7: No Endpoint to Create Tasks
+**Severity**: MEDIUM  
+**Category**: Missing Feature
+
+### Description
+The tutorial shows how to list tasks for a project, but there is no endpoint to create tasks. This makes the tutorial example unrealistic as there's no way to populate tasks to list.
+
+### Reproduction Steps
+1. Try to find an endpoint to create tasks
+2. Review `app.py` - no POST endpoint for tasks exists
+
+### Root Cause
+Missing implementation of task creation endpoint.
+
+### Fix Required
+Add a POST endpoint for creating tasks:
+```python
+@app.route("/projects/<int:project_id>/tasks", methods=["POST"])
+def create_task(project_id: int):
+    payload = request.get_json(force=True)
+    
+    if not payload:
+        return jsonify({"error": "No data provided"}), 400
+    
+    if "title" not in payload:
+        return jsonify({"error": "Missing required field: title"}), 400
+    
+    # Verify project exists
+    project = Project.query.get(project_id)
+    if not project:
+        return jsonify({"error": "Project not found"}), 404
+    
+    title = payload["title"]
+    status = payload.get("status", "todo")
+    
+    task = Task(title=title, status=status, project_id=project_id)
+    db.session.add(task)
+    db.session.commit()
+    
+    return jsonify({"id": task.id, "title": task.title, "status": task.status}), 201
+```
+
+---
+
+## DEFECT #8: Incomplete PowerShell Activation Instructions
+**Severity**: LOW  
+**Category**: Documentation
+
+### Description
+README.md shows `.\.venv\Scripts\activate` for activation, but this is the batch file for cmd.exe, not PowerShell.
+
+### Reproduction Steps
+1. Try to activate in PowerShell: `.\.venv\Scripts\activate`
+
+### Error
+```
+The term '.\.venv\Scripts\activate' is not recognized as the name of a cmdlet, function, script file, or operable program.
+```
+
+### Root Cause
+PowerShell requires `.\.venv\Scripts\Activate.ps1` or just activating through the Python executable.
+
+### Fix Required
+Update README to provide correct activation for both cmd and PowerShell:
+
+For PowerShell:
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+For cmd.exe:
+```cmd
+.\.venv\Scripts\activate.bat
+```
+
+---
+
+## Summary Statistics
+- **Total Defects**: 8
+- **Critical**: 4 (Defects #1, #2, #3, #4)
+- **High**: 1 (Defect #5)
+- **Medium**: 2 (Defects #6, #7)
+- **Low**: 1 (Defect #8)
+
+## Test Results
+- Onboarding process: **FAILED** (due to defects #1, #2, #3)
+- Tutorial "Creating a Project": **FAILED** (due to defect #4)
+- Tutorial "Listing Tasks": **FAILED** (due to defect #5)
+
+All defects must be fixed for the tutorial to work as documented.
