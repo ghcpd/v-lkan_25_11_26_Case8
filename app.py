@@ -8,9 +8,10 @@ app = Flask(__name__)
 
 
 def init_database(flask_app: Flask) -> None:
-    database_url = os.environ.get("DB_URL")
+    # Support both DB_URL and DATABASE_URL for compatibility
+    database_url = os.environ.get("DB_URL") or os.environ.get("DATABASE_URL")
     if not database_url:
-        raise RuntimeError("Missing DB_URL environment variable")
+        raise RuntimeError("Missing DB_URL or DATABASE_URL environment variable")
 
     flask_app.config["SQLALCHEMY_DATABASE_URI"] = database_url
     flask_app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
@@ -45,8 +46,12 @@ def list_projects():
 @app.route("/projects", methods=["POST"])
 def create_project():
     payload = request.get_json(force=True)
-    name = payload["name"]
-    owner = payload["owner"]
+    # Accept either `owner` or `owner_email` per README
+    name = payload.get("name")
+    owner = payload.get("owner") or payload.get("owner_email")
+
+    if not name or not owner:
+        return jsonify({"error": "Missing 'name' or 'owner' in payload"}), 400
 
     project = Project(name=name, owner=owner)
     db.session.add(project)
@@ -59,3 +64,9 @@ def create_project():
 def list_tasks(project_id: int):
     tasks = db.session.query(Task).filter_by(project_id=project_id).all()
     return jsonify([{"id": task.id, "title": task.title, "status": task.status} for task in tasks])
+
+
+# Backwards-compatible API path used in README examples
+@app.route("/api/projects/<int:project_id>/tasks", methods=["GET"])
+def list_tasks_api(project_id: int):
+    return list_tasks(project_id)
