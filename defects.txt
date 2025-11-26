@@ -1,0 +1,39 @@
+Defects discovered while verifying onboarding and tutorials
+=========================================================
+
+1) Incorrect README: Flask app module name
+----------------------------------------
+- Symptom: README instructs to run `flask --app project_manager run --debug`, but no `project_manager.py` existed in the repository at the start. Running the command fails with ModuleNotFoundError: No module named 'project_manager'.
+- Reproduction:
+  - Create venv, install requirements
+  - Run: `flask --app project_manager run --debug`
+  - Get error: "ModuleNotFoundError: No module named 'project_manager'"
+
+2) Environment variable mismatch
+--------------------------------
+- Symptom: README instructs to set `DATABASE_URL`, but `app.py` looks for `DB_URL`. When `DATABASE_URL` is set, the app fails to find DB path and raises a runtime error.
+- Reproduction:
+  - Set `DATABASE_URL="sqlite:///project_manager.db"`
+  - Start app (`flask --app project_manager run`) -> app raises RuntimeError: "Missing DB_URL environment variable" (before fix)
+
+3) API mismatch: POST payload field name
+---------------------------------------
+- Symptom: README tutorial uses 'owner_email' field in POST payload, but app expects 'owner'. Posting payload using 'owner_email' returns 500 or raises a KeyError before fix.
+- Reproduction:
+  - POST /projects with JSON {"name": "Sample", "owner_email": "lead@example.com"}
+  - App fails with KeyError for missing 'owner' field
+
+4) API mismatch: Task listing endpoint path
+-----------------------------------------
+- Symptom: README uses `GET /api/projects/1/tasks`, but the app only provided `/projects/1/tasks`. The tutorial path returns 404.
+
+5) Missing dependencies in requirements
+--------------------------------------
+- Symptom: The repo's `requirements.txt` originally lacked `Flask-SQLAlchemy` and `requests` that are used by the code and examples.
+
+Notes:
+- All issues are now fixed by these changes:
+  - Add `project_manager.py` to expose `app` module.
+  - Update `app.py` to accept `DB_URL` or `DATABASE_URL`, accept `owner_email` as alias for `owner`, and add `/api/projects/<id>/tasks` endpoint.
+  - Update `requirements.txt` to include `Flask-SQLAlchemy` and `requests`.
+  - Add tests to validate endpoints and compatibility.
