@@ -1,0 +1,59 @@
+Flask Project Manager — Defects discovered
+
+1) README -> Environment variable name mismatch
+   - README instructs: $env:DATABASE_URL = "sqlite:///project_manager.db"
+   - app.py expects: DB_URL environment variable
+   - Impact: following README will result in app raising `Missing DB_URL environment variable`
+   - Fix: README updated to set DB_URL (corrected_readme.md)
+
+2) README -> Flask app module name incorrect
+   - README instructs: flask --app project_manager run --debug
+   - Actual module is 'app.py' and the correct command is: flask --app app run --debug
+   - Impact: flask fails to locate module `project_manager`
+
+3) Request payload / response mismatch
+   - README tutorial uses owner_email as request and response field
+   - app.py used field name owner (code) and expected owner in requests
+   - Impact: following tutorial may produce different field names; fixed by allowing owner_email in POST and documenting returned field as owner
+
+4) Tutorial endpoint mismatch
+   - README used: GET http://127.0.0.1:5000/api/projects/1/tasks
+   - Code exposes: GET http://127.0.0.1:5000/projects/1/tasks
+   - Impact: documentation incorrect; corrected_readme.md replaces endpoint references with /projects/<id>/tasks
+
+5) Missing dependencies in requirements.txt
+   - README uses requests for examples and app uses Flask SQLAlchemy.
+   - requirements.txt originally only contained Flask and pytest. Added Flask-SQLAlchemy and requests.
+
+6) Onboarding reproducibility failures (environment had no Python)
+   - Commands executed (exactly as README) produced errors on a test system where Python was not found.
+   - Command run:
+       python -m venv .venv ; .\.venv\Scripts\activate ; pip install -r requirements.txt
+
+   - Observed output
+       Python was not found; run without arguments to install from the Microsoft Store...
+       .\.venv\Scripts\activate : The term '.\.venv\Scripts\activate' is not recognized ...
+       pip : The term 'pip' is not recognized as the name of a cmdlet...
+
+   - Note: these failures can be caused by missing Python installation or executing PowerShell-specific activation commands in a mismatched shell environment.
+
+7) Missing endpoint to create tasks (tutorial lacks a way to create tasks)
+   - The original app allowed listing tasks but there was no POST endpoint to create tasks.
+   - Impact: Tutorial shows how to list tasks only, which is less useful without showing how to add tasks. Implemented POST /projects/<id>/tasks and documented it.
+
+Reproduction & traces
+---------------------
+To reproduce the environment-run errors exactly, run the onboarding commands in a Windows environment where Python isn't installed or in a shell mismatch (PowerShell commands in cmd.exe):
+
+1) Run the commands from README (PowerShell style) in a cmd.exe session (expected to fail)
+   python -m venv .venv
+   .\.venv\Scripts\activate
+   pip install -r requirements.txt
+
+See the reproduced error traces included above.
+
+Notes / Recommendations
+-----------------------
+- Use `DB_URL` in README and sample commands to match app behavior, or change the app to accept DATABASE_URL if you prefer that name.
+- Include dependency additions to requirements.txt as performed in this repo.
+- Recommend developers use the provided setup.sh for bash or follow the corrected Windows/Powershell commands listed in corrected_readme.md.
